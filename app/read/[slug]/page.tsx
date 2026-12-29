@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import { getNoteContent } from "@/lib/files";
 
+// 文件读取与动态 slug 无法在构建期完成，改为请求时按需渲染
+export const instant = false;
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
@@ -14,7 +17,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function ReadPage({ params }: PageProps) {
   const { slug } = await params;
-  const content = getNoteContent(decodeURIComponent(slug));
+  const content = await getNoteContent(decodeURIComponent(slug));
   if (content === null) notFound();
 
   return (

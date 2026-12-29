@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       continue;
     }
     const buf = Buffer.from(await file.arrayBuffer());
-    const result = saveNote(file.name, buf);
+    const result = await saveNote(file.name, buf);
     if (result.ok && result.name) saved.push(result.name);
     else errors.push(`${file.name}: ${result.error ?? "保存失败"}`);
   }

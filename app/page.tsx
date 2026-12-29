@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import UploadButton from "@/components/UploadButton";
 import { getNoteList } from "@/lib/files";
+
+// 目录内容随上传变化，必须每次请求时读取，不能在构建期固化为静态页
+export const instant = false;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -18,8 +22,9 @@ function formatDate(ts: number): string {
   });
 }
 
-export default function Home() {
-  const notes = getNoteList();
+export default async function Home() {
+  await connection();
+  const notes = await getNoteList();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">

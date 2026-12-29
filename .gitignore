@@ -24,9 +24,6 @@
 .DS_Store
 *.pem
 
-# uploaded notes
-/data/notes/
-
 # debug
 npm-debug.log*
 yarn-debug.log*
