@@ -1,8 +1,17 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --hljs-bg: #f6f8fa;
+  --hljs-fg: #24292f;
+  --hljs-comment: #6e7781;
+  --hljs-keyword: #cf222e;
+  --hljs-string: #0a3069;
+  --hljs-number: #0550ae;
+  --hljs-title: #8250df;
+  --hljs-built-in: #953800;
 }
 
 @theme inline {
@@ -16,6 +25,14 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --hljs-bg: #161b22;
+    --hljs-fg: #c9d1d9;
+    --hljs-comment: #8b949e;
+    --hljs-keyword: #ff7b72;
+    --hljs-string: #a5d6ff;
+    --hljs-number: #79c0ff;
+    --hljs-title: #d2a8ff;
+    --hljs-built-in: #ffa657;
   }
 }
 
@@ -23,4 +40,75 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  overflow-wrap: break-word;
+}
+
+/* 代码块容器与高亮主题保持一致 */
+.prose pre {
+  background: var(--hljs-bg);
+  color: var(--hljs-fg);
+  border-radius: 0.75rem;
+  padding: 0.875rem 1rem;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 640px) {
+  .prose pre {
+    padding: 1rem 1.25rem;
+    font-size: 0.875rem;
+  }
+}
+
+.prose pre code.hljs {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+/* highlight.js token 配色 */
+.hljs-comment,
+.hljs-quote {
+  color: var(--hljs-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-link {
+  color: var(--hljs-keyword);
+}
+.hljs-string,
+.hljs-attr,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition,
+.hljs-regexp {
+  color: var(--hljs-string);
+}
+.hljs-number,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--hljs-number);
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-name {
+  color: var(--hljs-title);
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: var(--hljs-built-in);
+}
+.hljs-meta,
+.hljs-deletion {
+  color: var(--hljs-comment);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
 }
