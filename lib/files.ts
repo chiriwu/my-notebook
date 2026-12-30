@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
-import { list, put } from "@vercel/blob";
+import { get, list, put } from "@vercel/blob";
 
 export const NOTES_DIR = path.join(process.cwd(), "data", "notes");
 export const ALLOWED_EXT = [".md", ".markdown"];
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const BLOB_PREFIX = "notes/";
+const ACCESS_MODES = ["public", "private"] as const;
+type AccessMode = (typeof ACCESS_MODES)[number];
 
 /** 配置了 Blob Token 时走云端存储（Vercel 部署必需） */
 function useBlob(): boolean {
@@ -27,6 +29,37 @@ export interface NoteItem {
   name: string;
   size: number;
   mtime: number;
+}
+
+/** 上传：先按 public 写入，失败再尝试 private，兼容两种存储桶配置 */
+async function putBlob(
+  pathname: string,
+  content: Buffer | string,
+): Promise<AccessMode> {
+  let lastError: unknown;
+  for (const access of ACCESS_MODES) {
+    try {
+      await put(pathname, content, { access, addRandomSuffix: false });
+      return access;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
+/** 读取：依次尝试两种访问模式，兼容 public / private 存储桶 */
+async function readBlob(pathname: string): Promise<string | null> {
+  for (const access of ACCESS_MODES) {
+    try {
+      const result = await get(pathname, { access });
+      if (!result || result.statusCode !== 200 || !result.stream) continue;
+      return await new Response(result.stream).text();
+    } catch {
+      // 访问模式不匹配会抛错，继续尝试下一种
+    }
+  }
+  return null;
 }
 
 export async function getNoteList(): Promise<NoteItem[]> {
@@ -63,13 +96,8 @@ export async function getNoteContent(slug: string): Promise<string | null> {
   if (!correctExt(name)) return null;
 
   if (useBlob()) {
-    const target = BLOB_PREFIX + name;
-    const { blobs } = await list({ prefix: target, limit: 1000 });
-    const hit = blobs.find((b) => b.pathname === target);
-    if (!hit) return null;
-    const res = await fetch(hit.url, { cache: "no-store" });
-    if (!res.ok) return null;
-    return await res.text();
+    const content = await readBlob(BLOB_PREFIX + name);
+    return content;
   }
 
   const rootDir = path.resolve(NOTES_DIR);
@@ -103,14 +131,12 @@ export async function saveNote(
         if (counter > 999) return { ok: false, error: "同名文件过多" };
       }
 
-      await put(BLOB_PREFIX + finalName, content, {
-        access: "public",
-        addRandomSuffix: false,
-        contentType: "text/plain; charset=utf-8",
-      });
+      await putBlob(BLOB_PREFIX + finalName, content);
       return { ok: true, name: finalName };
-    } catch {
-      return { ok: false, error: "云端存储写入失败" };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[blob] put failed:", err);
+      return { ok: false, error: `云端存储写入失败：${message}` };
     }
   }
 
